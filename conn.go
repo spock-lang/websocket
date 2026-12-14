@@ -830,7 +830,7 @@ func (c *Conn) advanceFrame() (int, error) {
 
 	c.readDecompress = false
 	if rsv1 {
-		if c.newDecompressionReader != nil {
+		if c.newDecompressionReader != nil && isData(frameType) {
 			c.readDecompress = true
 		} else {
 			errors = append(errors, "RSV1 set")
@@ -967,6 +967,9 @@ func (c *Conn) advanceFrame() (int, error) {
 	case CloseMessage:
 		closeCode := CloseNoStatusReceived
 		closeText := ""
+		if len(payload) == 1 {
+			return noFrame, c.handleProtocolError("invalid close payload length")
+		}
 		if len(payload) >= 2 {
 			closeCode = int(binary.BigEndian.Uint16(payload))
 			if !isValidReceivedCloseCode(closeCode) {
